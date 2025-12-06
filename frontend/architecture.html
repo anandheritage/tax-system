@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TurboTax ML System | Architecture & Flow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0c0c0f;
+            --bg-card: #16161a;
+            --bg-elevated: #1e1e24;
+            --accent-teal: #2dd4bf;
+            --accent-blue: #3b82f6;
+            --accent-purple: #a78bfa;
+            --accent-orange: #fb923c;
+            --accent-pink: #f472b6;
+            --accent-green: #4ade80;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --border: #27272a;
+            --gradient-flow: linear-gradient(90deg, var(--accent-teal), var(--accent-blue), var(--accent-purple));
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Instrument Sans', -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* Animated gradient background */
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-gradient::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(45, 212, 191, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(167, 139, 250, 0.05) 0%, transparent 60%);
+            animation: bgRotate 30s linear infinite;
+        }
+
+        @keyframes bgRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(12, 12, 15, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-flow);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--bg-dark);
+        }
+
+        .logo-text {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        nav a {
+            padding: 0.5rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+        }
+
+        /* Main Content */
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: var(--gradient-flow);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* Section */
+        section {
+            margin-bottom: 5rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .section-number {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--accent-teal);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Architecture Diagram */
+        .architecture-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            overflow-x: auto;
+        }
+
+        .architecture {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            min-width: 900px;
+        }
+
+        .arch-layer {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .layer-label {
+            width: 120px;
+            flex-shrink: 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .layer-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .arch-box {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .arch-box:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-teal);
+            box-shadow: 0 10px 40px rgba(45, 212, 191, 0.1);
+        }
+
+        .arch-box.active {
+            border-color: var(--accent-teal);
+            background: rgba(45, 212, 191, 0.1);
+        }
+
+        .arch-box .icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .arch-box .name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .arch-box .desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Connection lines */
+        .connection {
+            display: flex;
+            justify-content: center;
+            position: relative;
+            height: 40px;
+        }
+
+        .connection::before {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--accent-teal), var(--accent-blue));
+        }
+
+        .connection-arrow {
+            position: absolute;
+            bottom: -5px;
+            width: 10px;
+            height: 10px;
+            border-right: 2px solid var(--accent-blue);
+            border-bottom: 2px solid var(--accent-blue);
+            transform: rotate(45deg);
+        }
+
+        /* Flow Steps */
+        .flow-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .flow-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .flow-card:hover {
+            border-color: var(--accent-blue);
+            transform: translateY(-2px);
+        }
+
+        .flow-card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .flow-step {
+            width: 32px;
+            height: 32px;
+            background: var(--gradient-flow);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--bg-dark);
+        }
+
+        .flow-card h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .flow-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .flow-card ul {
+            margin-top: 1rem;
+            padding-left: 1.25rem;
+        }
+
+        .flow-card li {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .flow-card li::marker {
+            color: var(--accent-teal);
+        }
+
+        /* Code Block */
+        .code-block {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        .code-block .comment {
+            color: var(--text-muted);
+        }
+
+        .code-block .keyword {
+            color: var(--accent-purple);
+        }
+
+        .code-block .string {
+            color: var(--accent-green);
+        }
+
+        .code-block .number {
+            color: var(--accent-orange);
+        }
+
+        .code-block .function {
+            color: var(--accent-blue);
+        }
+
+        /* Feature Importance */
+        .feature-grid {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .feature-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+
+        .feature-row:hover {
+            border-color: var(--accent-teal);
+        }
+
+        .feature-rank {
+            width: 28px;
+            height: 28px;
+            background: var(--bg-elevated);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--accent-teal);
+        }
+
+        .feature-name {
+            width: 200px;
+            font-size: 0.9rem;
+        }
+
+        .feature-bar-container {
+            flex: 1;
+            height: 8px;
+            background: var(--bg-elevated);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .feature-bar {
+            height: 100%;
+            background: var(--gradient-flow);
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        .feature-value {
+            width: 60px;
+            text-align: right;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Model Metrics */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--gradient-flow);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .metric-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Interactive Demo Link */
+        .demo-cta {
+            background: linear-gradient(135deg, rgba(45, 212, 191, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 3rem;
+        }
+
+        .demo-cta h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .demo-cta p {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .demo-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--gradient-flow);
+            border: none;
+            border-radius: 10px;
+            color: var(--bg-dark);
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .demo-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(45, 212, 191, 0.3);
+        }
+
+        /* Timeline Animation */
+        .timeline {
+            position: relative;
+            padding: 2rem 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--accent-teal), var(--accent-blue), var(--accent-purple));
+        }
+
+        .timeline-item {
+            display: flex;
+            margin-bottom: 2rem;
+            animation: slideIn 0.5s ease forwards;
+            opacity: 0;
+        }
+
+        .timeline-item:nth-child(odd) {
+            flex-direction: row-reverse;
+        }
+
+        .timeline-item:nth-child(1) { animation-delay: 0.1s; }
+        .timeline-item:nth-child(2) { animation-delay: 0.2s; }
+        .timeline-item:nth-child(3) { animation-delay: 0.3s; }
+        .timeline-item:nth-child(4) { animation-delay: 0.4s; }
+        .timeline-item:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .timeline-content {
+            width: 45%;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 16px;
+            background: var(--accent-teal);
+            border: 3px solid var(--bg-dark);
+            border-radius: 50%;
+        }
+
+        /* Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .data-table th {
+            background: var(--bg-elevated);
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table tr:hover td {
+            background: rgba(45, 212, 191, 0.05);
+        }
+
+        .data-table td:first-child {
+            font-weight: 500;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+            
+            .architecture {
+                min-width: 100%;
+            }
+            
+            .layer-label {
+                display: none;
+            }
+            
+            .timeline::before {
+                left: 20px;
+            }
+            
+            .timeline-item,
+            .timeline-item:nth-child(odd) {
+                flex-direction: row;
+                padding-left: 50px;
+            }
+            
+            .timeline-content {
+                width: 100%;
+            }
+            
+            .timeline-dot {
+                left: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">TT</div>
+                <span class="logo-text">TurboTax ML System</span>
+            </div>
+            <nav>
+                <a href="#overview" class="active">Overview</a>
+                <a href="#architecture">Architecture</a>
+                <a href="#data">Data Flow</a>
+                <a href="#model">ML Model</a>
+                <a href="#api">API</a>
+                <a href="index.html">Demo →</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="hero">
+            <h1>System Architecture & Flow</h1>
+            <p>Understanding how the XGBoost prediction system works—from data generation to real-time inference</p>
+        </div>
+
+        <!-- Section 1: Overview -->
+        <section id="overview">
+            <div class="section-header">
+                <div class="section-number">1</div>
+                <h2 class="section-title">System Overview</h2>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value">75K</div>
+                    <div class="metric-label">Training Records</div>
+                    <div class="metric-desc">3 years of synthetic data</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">±2</div>
+                    <div class="metric-label">Days Accuracy</div>
+                    <div class="metric-desc">Mean Absolute Error</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">94.7%</div>
+                    <div class="metric-label">R² Score</div>
+                    <div class="metric-desc">Variance explained</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value"><50ms</div>
+                    <div class="metric-label">Latency</div>
+                    <div class="metric-desc">API response time</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Architecture -->
+        <section id="architecture">
+            <div class="section-header">
+                <div class="section-number">2</div>
+                <h2 class="section-title">Architecture Diagram</h2>
+            </div>
+
+            <div class="architecture-container">
+                <div class="architecture">
+                    <!-- Client Layer -->
+                    <div class="arch-layer">
+                        <div class="layer-label">Clients</div>
+                        <div class="layer-content">
+                            <div class="arch-box" data-info="client-ios">
+                                <div class="icon">📱</div>
+                                <div class="name">iOS App</div>
+                                <div class="desc">Native mobile</div>
+                            </div>
+                            <div class="arch-box" data-info="client-android">
+                                <div class="icon">📱</div>
+                                <div class="name">Android App</div>
+                                <div class="desc">Native mobile</div>
+                            </div>
+                            <div class="arch-box" data-info="client-web">
+                                <div class="icon">🌐</div>
+                                <div class="name">Web App</div>
+                                <div class="desc">React/Vue SPA</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="connection"><div class="connection-arrow"></div></div>
+
+                    <!-- API Layer -->
+                    <div class="arch-layer">
+                        <div class="layer-label">Gateway</div>
+                        <div class="layer-content">
+                            <div class="arch-box" style="min-width: 400px;" data-info="gateway">
+                                <div class="icon">🔒</div>
+                                <div class="name">API Gateway</div>
+                                <div class="desc">Auth • Rate Limiting • Validation • Routing</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="connection"><div class="connection-arrow"></div></div>
+
+                    <!-- Service Layer -->
+                    <div class="arch-layer">
+                        <div class="layer-label">Service</div>
+                        <div class="layer-content">
+                            <div class="arch-box" style="min-width: 500px;" data-info="service">
+                                <div class="icon">⚡</div>
+                                <div class="name">FastAPI Prediction Service</div>
+                                <div class="desc">Stateless • Auto-scaling • Load Balanced</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="connection"><div class="connection-arrow"></div></div>
+
+                    <!-- ML Layer -->
+                    <div class="arch-layer">
+                        <div class="layer-label">ML Engine</div>
+                        <div class="layer-content">
+                            <div class="arch-box" data-info="encoding">
+                                <div class="icon">🔄</div>
+                                <div class="name">Feature Encoding</div>
+                                <div class="desc">Label encoding</div>
+                            </div>
+                            <div class="arch-box active" data-info="xgboost">
+                                <div class="icon">🧠</div>
+                                <div class="name">XGBoost Model</div>
+                                <div class="desc">Gradient boosting</div>
+                            </div>
+                            <div class="arch-box" data-info="confidence">
+                                <div class="icon">📊</div>
+                                <div class="name">Confidence Calc</div>
+                                <div class="desc">Uncertainty score</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="connection"><div class="connection-arrow"></div></div>
+
+                    <!-- Data Layer -->
+                    <div class="arch-layer">
+                        <div class="layer-label">Storage</div>
+                        <div class="layer-content">
+                            <div class="arch-box" data-info="model-store">
+                                <div class="icon">💾</div>
+                                <div class="name">Model Store</div>
+                                <div class="desc">JSON + Joblib</div>
+                            </div>
+                            <div class="arch-box" data-info="training-data">
+                                <div class="icon">📁</div>
+                                <div class="name">Training Data</div>
+                                <div class="desc">75K records CSV</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Data Flow -->
+        <section id="data">
+            <div class="section-header">
+                <div class="section-number">3</div>
+                <h2 class="section-title">Data Pipeline Flow</h2>
+            </div>
+
+            <div class="flow-grid">
+                <div class="flow-card">
+                    <div class="flow-card-header">
+                        <div class="flow-step">1</div>
+                        <h3>Data Generation</h3>
+                    </div>
+                    <p>Synthetic taxpayer profiles and filing records are generated based on IRS processing patterns.</p>
+                    <ul>
+                        <li>25,000 records per tax year</li>
+                        <li>3 years of historical data (2022-2024)</li>
+                        <li>Realistic feature distributions</li>
+                        <li>Ground truth processing times</li>
+                    </ul>
+                </div>
+
+                <div class="flow-card">
+                    <div class="flow-card-header">
+                        <div class="flow-step">2</div>
+                        <h3>Feature Engineering</h3>
+                    </div>
+                    <p>Raw data is transformed into ML-ready features through encoding and normalization.</p>
+                    <ul>
+                        <li>Categorical encoding (Label Encoder)</li>
+                        <li>Boolean to integer conversion</li>
+                        <li>Filing week extraction from date</li>
+                        <li>17 total input features</li>
+                    </ul>
+                </div>
+
+                <div class="flow-card">
+                    <div class="flow-card-header">
+                        <div class="flow-step">3</div>
+                        <h3>Model Training</h3>
+                    </div>
+                    <p>XGBoost regressor learns to predict processing days from feature patterns.</p>
+                    <ul>
+                        <li>80/20 train/validation split</li>
+                        <li>200 boosting iterations</li>
+                        <li>Max depth 8 for complexity</li>
+                        <li>RMSE objective function</li>
+                    </ul>
+                </div>
+
+                <div class="flow-card">
+                    <div class="flow-card-header">
+                        <div class="flow-step">4</div>
+                        <h3>Model Serialization</h3>
+                    </div>
+                    <p>Trained model and encoders are saved for production deployment.</p>
+                    <ul>
+                        <li>XGBoost native JSON format</li>
+                        <li>Joblib for label encoders</li>
+                        <li>Metadata with metrics</li>
+                        <li>Version tracking</li>
+                    </ul>
+                </div>
+
+                <div class="flow-card">
+                    <div class="flow-card-header">
+                        <div class="flow-step">5</div>
+                        <h3>API Serving</h3>
+                    </div>
+                    <p>FastAPI loads model at startup and serves predictions via REST endpoints.</p>
+                    <ul>
+                        <li>Model loaded once at startup</li>
+                        <li>Stateless request handling</li>
+                        <li>Pydantic validation</li>
+                        <li>Async-ready with Uvicorn</li>
+                    </ul>
+                </div>
+
+                <div class="flow-card">
+                    <div class="flow-card-header">
+                        <div class="flow-step">6</div>
+                        <h3>Inference</h3>
+                    </div>
+                    <p>Real-time predictions with confidence scores returned to clients.</p>
+                    <ul>
+                        <li>Feature encoding on-the-fly</li>
+                        <li>XGBoost prediction (~2ms)</li>
+                        <li>Confidence calculation</li>
+                        <li>Response formatting</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: ML Model -->
+        <section id="model">
+            <div class="section-header">
+                <div class="section-number">4</div>
+                <h2 class="section-title">XGBoost Model Details</h2>
+            </div>
+
+            <h3 style="margin-bottom: 1rem; color: var(--text-secondary);">Feature Importance</h3>
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                These are the features that most influence the model's predictions. Filing method dominates because e-file vs paper accounts for ~28 day difference.
+            </p>
+
+            <div class="feature-grid">
+                <div class="feature-row">
+                    <div class="feature-rank">1</div>
+                    <div class="feature-name">Filing Method</div>
+                    <div class="feature-bar-container">
+                        <div class="feature-bar" style="width: 93.3%"></div>
+                    </div>
+                    <div class="feature-value">93.3%</div>
+                </div>
+                <div class="feature-row">
+                    <div class="feature-rank">2</div>
+                    <div class="feature-name">Has Issues</div>
+                    <div class="feature-bar-container">
+                        <div class="feature-bar" style="width: 3.2%"></div>
+                    </div>
+                    <div class="feature-value">3.2%</div>
+                </div>
+                <div class="feature-row">
+                    <div class="feature-rank">3</div>
+                    <div class="feature-name">Requires Additional Info</div>
+                    <div class="feature-bar-container">
+                        <div class="feature-bar" style="width: 1.4%"></div>
+                    </div>
+                    <div class="feature-value">1.4%</div>
+                </div>
+                <div class="feature-row">
+                    <div class="feature-rank">4</div>
+                    <div class="feature-name">Uses Schedule C</div>
+                    <div class="feature-bar-container">
+                        <div class="feature-bar" style="width: 0.5%"></div>
+                    </div>
+                    <div class="feature-value">0.5%</div>
+                </div>
+                <div class="feature-row">
+                    <div class="feature-rank">5</div>
+                    <div class="feature-name">Uses Schedule E</div>
+                    <div class="feature-bar-container">
+                        <div class="feature-bar" style="width: 0.5%"></div>
+                    </div>
+                    <div class="feature-value">0.5%</div>
+                </div>
+                <div class="feature-row">
+                    <div class="feature-rank">6</div>
+                    <div class="feature-name">Filing Week</div>
+                    <div class="feature-bar-container">
+                        <div class="feature-bar" style="width: 0.3%"></div>
+                    </div>
+                    <div class="feature-value">0.3%</div>
+                </div>
+            </div>
+
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-secondary);">Why XGBoost?</h3>
+            <div class="architecture-container" style="padding: 1.5rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Consideration</th>
+                            <th>XGBoost Advantage</th>
+                            <th>Alternative Limitation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Mixed Feature Types</td>
+                            <td>Handles numerical + categorical natively</td>
+                            <td>Neural nets need extensive preprocessing</td>
+                        </tr>
+                        <tr>
+                            <td>Interpretability</td>
+                            <td>Built-in feature importance</td>
+                            <td>Deep learning is a black box</td>
+                        </tr>
+                        <tr>
+                            <td>Training Speed</td>
+                            <td>Minutes on CPU for 75K records</td>
+                            <td>Neural nets need GPUs</td>
+                        </tr>
+                        <tr>
+                            <td>Model Size</td>
+                            <td>~500KB JSON file</td>
+                            <td>Deep models can be 100MB+</td>
+                        </tr>
+                        <tr>
+                            <td>Inference Latency</td>
+                            <td>2ms per prediction</td>
+                            <td>Comparable or slower</td>
+                        </tr>
+                        <tr>
+                            <td>Outlier Robustness</td>
+                            <td>Tree-based, naturally robust</td>
+                            <td>Linear models suffer</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Section 5: API -->
+        <section id="api">
+            <div class="section-header">
+                <div class="section-number">5</div>
+                <h2 class="section-title">API Endpoints</h2>
+            </div>
+
+            <div class="code-block">
+<span class="comment"># Health Check</span>
+GET /health
+→ { <span class="string">"status"</span>: <span class="string">"healthy"</span>, <span class="string">"model_loaded"</span>: <span class="keyword">true</span> }
+
+<span class="comment"># Full Prediction</span>
+POST /v1/predict
+{
+  <span class="string">"taxpayer"</span>: {
+    <span class="string">"years_of_filing"</span>: <span class="number">12</span>,
+    <span class="string">"avg_refund_amount_3y"</span>: <span class="number">3200.50</span>,
+    <span class="string">"avg_income_3y"</span>: <span class="number">75000</span>,
+    <span class="string">"uses_schedule_d"</span>: <span class="keyword">true</span>
+  },
+  <span class="string">"filing"</span>: {
+    <span class="string">"filing_method"</span>: <span class="string">"E_FILE"</span>,
+    <span class="string">"refund_amount"</span>: <span class="number">3500.00</span>,
+    <span class="string">"filing_date"</span>: <span class="string">"2024-02-15"</span>,
+    <span class="string">"current_status"</span>: <span class="string">"PROCESSING"</span>
+  }
+}
+→ {
+  <span class="string">"prediction"</span>: {
+    <span class="string">"predicted_date"</span>: <span class="string">"2024-03-05"</span>,
+    <span class="string">"confidence"</span>: <span class="number">0.98</span>,
+    <span class="string">"days_remaining"</span>: <span class="number">19</span>
+  }
+}
+
+<span class="comment"># Quick Prediction (minimal inputs)</span>
+GET /v1/predict/quick?refund_amount=<span class="number">3500</span>&filing_method=E_FILE&filing_date=<span class="string">2024-02-15</span>
+
+<span class="comment"># Feature Importance</span>
+GET /v1/features/importance
+→ { <span class="string">"features"</span>: [{ <span class="string">"name"</span>: <span class="string">"filing_method"</span>, <span class="string">"importance"</span>: <span class="number">0.933</span> }, ...] }
+            </div>
+
+            <div class="demo-cta">
+                <h3>🚀 Try the Interactive Demo</h3>
+                <p>Test the prediction API with the visual interface</p>
+                <a href="index.html" class="demo-btn">
+                    Open Demo UI →
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Smooth scroll for nav links
+        document.querySelectorAll('nav a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Highlight active nav item on scroll
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('nav a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (scrollY >= sectionTop - 200) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === `#${current}`) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // Animate feature bars on scroll
+        const featureBars = document.querySelectorAll('.feature-bar');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.width = entry.target.style.width;
+                }
+            });
+        }, { threshold: 0.5 });
+
+        featureBars.forEach(bar => observer.observe(bar));
+
+        // Architecture box interactivity
+        document.querySelectorAll('.arch-box').forEach(box => {
+            box.addEventListener('click', () => {
+                document.querySelectorAll('.arch-box').forEach(b => b.classList.remove('active'));
+                box.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TurboTax Refund Status | AI Prediction Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0f1c;
+            --bg-secondary: #111827;
+            --bg-card: #1a2234;
+            --bg-card-hover: #1f2a42;
+            --accent-primary: #00d4aa;
+            --accent-secondary: #0ea5e9;
+            --accent-warning: #f59e0b;
+            --accent-error: #ef4444;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #2d3a52;
+            --gradient-primary: linear-gradient(135deg, #00d4aa 0%, #0ea5e9 100%);
+            --gradient-bg: linear-gradient(135deg, #0a0f1c 0%, #111827 50%, #0f172a 100%);
+            --shadow-glow: 0 0 40px rgba(0, 212, 170, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gradient-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Animated Background */
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .bg-pattern::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 170, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 80% 20%, rgba(14, 165, 233, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 40% 40%, rgba(0, 212, 170, 0.04) 0%, transparent 30%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-2%, 2%) rotate(1deg); }
+        }
+
+        /* Header */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
+            background: rgba(10, 15, 28, 0.8);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .logo-text {
+            font-weight: 600;
+            font-size: 1.25rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-error);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.online {
+            background: var(--accent-primary);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Content */
+        main {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-title {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .page-title h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #f8fafc 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .page-title p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Grid Layout */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(0, 212, 170, 0.3);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(0, 212, 170, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        }
+
+        input[type="number"] {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Toggle Styles */
+        .toggle-group {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .toggle-btn:hover {
+            border-color: var(--accent-primary);
+        }
+
+        .toggle-btn.active {
+            background: rgba(0, 212, 170, 0.1);
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        /* Checkbox */
+        .checkbox-group {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .checkbox-item input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-primary);
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 12px;
+            color: var(--bg-primary);
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 170, 0.3);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .submit-btn .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: var(--bg-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results Section */
+        .results-card {
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .results-placeholder {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .placeholder-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Prediction Results */
+        .prediction-result {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-header {
+            text-align: center;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.1) 0%, rgba(14, 165, 233, 0.1) 100%);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .result-header .amount {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .result-header .label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Prediction Box */
+        .prediction-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .prediction-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .predicted-date {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .days-badge {
+            padding: 0.5rem 1rem;
+            background: rgba(0, 212, 170, 0.1);
+            border-radius: 20px;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: var(--bg-card);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0.5rem;
+            bottom: 0.5rem;
+            width: 2px;
+            background: var(--border-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 1.25rem;
+        }
+
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -1.65rem;
+            top: 0.25rem;
+            width: 12px;
+            height: 12px;
+            background: var(--border-color);
+            border-radius: 50%;
+            border: 2px solid var(--bg-card);
+        }
+
+        .timeline-item.completed .timeline-dot {
+            background: var(--accent-primary);
+        }
+
+        .timeline-item.current .timeline-dot {
+            background: var(--accent-secondary);
+            box-shadow: 0 0 10px var(--accent-secondary);
+        }
+
+        .timeline-status {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .timeline-date {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Model Info */
+        .model-info {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .model-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .model-badge span {
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        /* Error State */
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--accent-error);
+            text-align: center;
+        }
+
+        /* Feature Importance */
+        .feature-section {
+            margin-top: 2rem;
+        }
+
+        .feature-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature-name {
+            flex: 0 0 200px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .feature-bar-bg {
+            flex: 1;
+            height: 20px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .feature-bar-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .feature-value {
+            flex: 0 0 60px;
+            text-align: right;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Section Header */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Footer */
+        footer {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">TT</div>
+                <span class="logo-text">TurboTax Refund Predictor</span>
+            </div>
+            <div class="api-status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Checking API...</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-title">
+            <h1>🔮 AI Refund Prediction</h1>
+            <p>Get an instant estimate of when your tax refund will arrive</p>
+        </div>
+
+        <div class="content-grid">
+            <!-- Input Form -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📝</div>
+                    <h2 class="card-title">Filing Information</h2>
+                </div>
+
+                <form id="predictionForm">
+                    <!-- Filing Details -->
+                    <div class="form-group">
+                        <label>Filing Method</label>
+                        <div class="toggle-group">
+                            <button type="button" class="toggle-btn active" data-field="filingMethod" data-value="E_FILE">
+                                ⚡ E-File
+                            </button>
+                            <button type="button" class="toggle-btn" data-field="filingMethod" data-value="PAPER">
+                                📄 Paper
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="refundAmount">Refund Amount ($)</label>
+                            <input type="number" id="refundAmount" value="3500" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="filingDate">Filing Date</label>
+                            <input type="date" id="filingDate">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Refund Method</label>
+                        <div class="toggle-group">
+                            <button type="button" class="toggle-btn active" data-field="refundMethod" data-value="DIRECT_DEPOSIT">
+                                🏦 Direct Deposit
+                            </button>
+                            <button type="button" class="toggle-btn" data-field="refundMethod" data-value="CHECK">
+                                ✉️ Check
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Current Status</label>
+                        <select id="currentStatus">
+                            <option value="FILED">Filed</option>
+                            <option value="RECEIVED">Received by IRS</option>
+                            <option value="PROCESSING" selected>Processing</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="SENT">Sent</option>
+                        </select>
+                    </div>
+
+                    <div class="card-header" style="margin-top: 1.5rem; padding-top: 1rem;">
+                        <div class="card-icon">👤</div>
+                        <h2 class="card-title">Taxpayer Profile</h2>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="yearsOfFiling">Years Filing</label>
+                            <input type="number" id="yearsOfFiling" value="8" min="1" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="avgIncome">Avg Income (3yr)</label>
+                            <input type="number" id="avgIncome" value="75000" min="0">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="avgRefund">Avg Refund (3yr)</label>
+                            <input type="number" id="avgRefund" value="3200" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="numForms">Number of Forms</label>
+                            <input type="number" id="numForms" value="5" min="1" max="20">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Complex Schedules</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="scheduleC">
+                                Schedule C
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="scheduleD">
+                                Schedule D
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="scheduleE">
+                                Schedule E
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Issues</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="hasIssues">
+                                Has Issues
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="requiresInfo">
+                                Needs More Info
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <span>🔮 Predict Refund Date</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Results -->
+            <div class="card results-card">
+                <div class="card-header">
+                    <div class="card-icon">📊</div>
+                    <h2 class="card-title">Prediction Results</h2>
+                </div>
+
+                <div id="resultsContainer">
+                    <div class="results-placeholder">
+                        <div class="placeholder-icon">🎯</div>
+                        <p>Enter your filing details and click predict to see<br>when your refund might arrive</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature Importance -->
+        <div class="card feature-section" id="featureSection" style="display: none;">
+            <div class="card-header">
+                <div class="card-icon">🔍</div>
+                <h2 class="card-title">Model Feature Importance</h2>
+            </div>
+            <div id="featureImportance"></div>
+        </div>
+    </main>
+
+    <footer>
+        <p>TurboTax Refund Prediction Demo • XGBoost ML Model • Built for demonstration purposes</p>
+    </footer>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        
+        // Form state
+        const formState = {
+            filingMethod: 'E_FILE',
+            refundMethod: 'DIRECT_DEPOSIT'
+        };
+
+        // Set default filing date to today
+        document.getElementById('filingDate').valueAsDate = new Date();
+
+        // Toggle button handlers
+        document.querySelectorAll('.toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const field = btn.dataset.field;
+                const value = btn.dataset.value;
+                
+                // Update state
+                formState[field] = value;
+                
+                // Update UI
+                btn.parentElement.querySelectorAll('.toggle-btn').forEach(b => {
+                    b.classList.remove('active');
+                });
+                btn.classList.add('active');
+            });
+        });
+
+        // Check API health
+        async function checkHealth() {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'healthy' && data.model_loaded) {
+                    dot.classList.add('online');
+                    text.textContent = 'API Online';
+                } else {
+                    dot.classList.remove('online');
+                    text.textContent = 'Model Not Loaded';
+                }
+            } catch (e) {
+                dot.classList.remove('online');
+                text.textContent = 'API Offline';
+            }
+        }
+
+        // Load feature importance
+        async function loadFeatureImportance() {
+            try {
+                const response = await fetch(`${API_BASE}/v1/features/importance`);
+                const data = await response.json();
+                
+                const container = document.getElementById('featureImportance');
+                const section = document.getElementById('featureSection');
+                
+                if (data.features && data.features.length > 0) {
+                    section.style.display = 'block';
+                    
+                    const maxImportance = Math.max(...data.features.map(f => f.importance));
+                    
+                    container.innerHTML = data.features.slice(0, 10).map(f => `
+                        <div class="feature-bar">
+                            <div class="feature-name">${formatFeatureName(f.name)}</div>
+                            <div class="feature-bar-bg">
+                                <div class="feature-bar-fill" style="width: ${(f.importance / maxImportance) * 100}%"></div>
+                            </div>
+                            <div class="feature-value">${(f.importance * 100).toFixed(1)}%</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                console.log('Could not load feature importance');
+            }
+        }
+
+        function formatFeatureName(name) {
+            return name
+                .replace(/_encoded$/, '')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        // Form submission
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            const container = document.getElementById('resultsContainer');
+            
+            // Show loading
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div><span>Predicting...</span>';
+            
+            try {
+                const payload = {
+                    taxpayer: {
+                        years_of_filing: parseInt(document.getElementById('yearsOfFiling').value),
+                        avg_refund_amount_3y: parseFloat(document.getElementById('avgRefund').value),
+                        avg_income_3y: parseFloat(document.getElementById('avgIncome').value),
+                        num_amended_returns: 0,
+                        num_audits: 0,
+                        typical_num_forms: parseInt(document.getElementById('numForms').value),
+                        uses_schedule_c: document.getElementById('scheduleC').checked,
+                        uses_schedule_d: document.getElementById('scheduleD').checked,
+                        uses_schedule_e: document.getElementById('scheduleE').checked,
+                        address_changes_5y: 0
+                    },
+                    filing: {
+                        filing_method: formState.filingMethod,
+                        refund_method: formState.refundMethod,
+                        refund_amount: parseFloat(document.getElementById('refundAmount').value),
+                        filing_date: document.getElementById('filingDate').value,
+                        current_status: document.getElementById('currentStatus').value,
+                        has_issues: document.getElementById('hasIssues').checked,
+                        requires_additional_info: document.getElementById('requiresInfo').checked
+                    }
+                };
+                
+                const response = await fetch(`${API_BASE}/v1/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    container.innerHTML = `
+                        <div class="error-message">
+                            <p>❌ ${data.detail || 'Failed to get prediction'}</p>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                container.innerHTML = `
+                    <div class="error-message">
+                        <p>❌ Could not connect to API. Make sure the server is running.</p>
+                        <p style="margin-top: 0.5rem; font-size: 0.85rem;">
+                            Run: <code>python src/prediction_service.py</code>
+                        </p>
+                    </div>
+                `;
+            }
+            
+            // Reset button
+            btn.disabled = false;
+            btn.innerHTML = '<span>🔮 Predict Refund Date</span>';
+        });
+
+        function displayResults(data) {
+            const container = document.getElementById('resultsContainer');
+            const confidence = data.prediction.confidence * 100;
+            
+            // Format date nicely
+            const predictedDate = new Date(data.prediction.predicted_date + 'T00:00:00');
+            const formattedDate = predictedDate.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            // Generate timeline HTML
+            const statusOrder = ['FILED', 'RECEIVED', 'PROCESSING', 'APPROVED', 'SENT', 'COMPLETED'];
+            const currentIdx = statusOrder.indexOf(data.current_status);
+            
+            const timelineHtml = data.status_timeline.map((item, idx) => {
+                const isCompleted = idx < currentIdx;
+                const isCurrent = idx === currentIdx;
+                const statusClass = isCompleted ? 'completed' : (isCurrent ? 'current' : '');
+                const date = new Date(item.date);
+                const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                
+                return `
+                    <div class="timeline-item ${statusClass}">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-status">${item.status}</div>
+                        <div class="timeline-date">${item.description} • ${dateStr}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = `
+                <div class="prediction-result">
+                    <div class="result-header">
+                        <div class="amount">$${data.refund_amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                        <div class="label">Expected Refund Amount</div>
+                    </div>
+                    
+                    <div class="prediction-box">
+                        <div class="prediction-main">
+                            <div class="predicted-date">${formattedDate}</div>
+                            <div class="days-badge">${data.prediction.days_remaining} days</div>
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${confidence}%"></div>
+                        </div>
+                        <div class="confidence-label">
+                            <span>Confidence</span>
+                            <span>${confidence.toFixed(1)}%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="section-header">
+                        <span class="section-title">Status Timeline</span>
+                    </div>
+                    <div class="timeline">
+                        ${timelineHtml}
+                    </div>
+                    
+                    <div class="model-info">
+                        <div class="model-badge">
+                            Model: <span>${data.model_info.model_type}</span>
+                        </div>
+                        <div class="model-badge">
+                            MAE: <span>±${data.model_info.val_mae_days} days</span>
+                        </div>
+                        <div class="model-badge">
+                            Total Processing: <span>${data.prediction.processing_days_total} days</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Initialize
+        checkHealth();
+        loadFeatureImportance();
+        setInterval(checkHealth, 30000); // Check every 30 seconds
+    </script>
+</body>
+</html>
+
